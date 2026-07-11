@@ -1,0 +1,6 @@
+{
+  "name": "Ochat Android App",
+  "description": "Premium, highly rounded Android Chat Activity interface and source code viewer for Java-based Android development.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
