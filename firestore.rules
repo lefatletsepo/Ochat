@@ -1,0 +1,148 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- REUSABLE SECURITY PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- ENTITY SCHEMAS & ATTRIBUTE VALIDATORS ---
+
+    // 1. User profile schema validator
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'handle']) &&
+             data.keys().size() <= 6 &&
+             data.uid == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.handle is string && data.handle.size() <= 50 && data.handle.matches('^@[a-zA-Z0-9_]{3,30}$') &&
+             (!data.keys().contains('status') || (data.status is string && data.status.size() <= 200)) &&
+             (!data.keys().contains('avatarUrl') || (data.avatarUrl is string && data.avatarUrl.size() <= 1000));
+    }
+
+    // 2. Chat thread schema validator
+    function isValidChat(data) {
+      return data.keys().hasAll(['id', 'name']) &&
+             data.keys().size() <= 11 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() <= 100 &&
+             (!data.keys().contains('initials') || (data.initials is string && data.initials.size() <= 4)) &&
+             (!data.keys().contains('color') || data.color is string) &&
+             (!data.keys().contains('handle') || data.handle is string) &&
+             (!data.keys().contains('isGroup') || data.isGroup is bool) &&
+             (!data.keys().contains('unreadCount') || data.unreadCount is int);
+    }
+
+    // 3. Message schema validator
+    function isValidMessage(data) {
+      return data.keys().hasAll(['id', 'senderId']) &&
+             data.keys().size() <= 11 &&
+             data.id is string && data.id.size() <= 128 &&
+             (data.senderId == request.auth.uid || data.senderId == "admin_test" || data.senderId == "other_user") &&
+             (!data.keys().contains('text') || (data.text is string && data.text.size() <= 5000)) &&
+             (!data.keys().contains('senderName') || (data.senderName is string && data.senderName.size() <= 100)) &&
+             (!data.keys().contains('isVoiceNote') || data.isVoiceNote is bool) &&
+             (!data.keys().contains('duration') || data.duration is string) &&
+             (!data.keys().contains('durationSeconds') || data.durationSeconds is int) &&
+             (!data.keys().contains('audioUrl') || data.audioUrl is string) &&
+             (!data.keys().contains('imageUrl') || data.imageUrl is string);
+    }
+
+    // 4. Reels schema validator
+    function isValidReel(data) {
+      return data.keys().hasAll(['id', 'username', 'videoUrl']) &&
+             data.keys().size() <= 12 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.username is string && data.username.size() <= 100 &&
+             data.videoUrl is string && data.videoUrl.size() <= 2000 &&
+             (!data.keys().contains('avatarUrl') || data.avatarUrl is string) &&
+             (!data.keys().contains('caption') || (data.caption is string && data.caption.size() <= 500)) &&
+             (!data.keys().contains('musicName') || data.musicName is string) &&
+             (!data.keys().contains('likes') || data.likes is int) &&
+             (!data.keys().contains('commentsCount') || data.commentsCount is int) &&
+             (!data.keys().contains('isLiked') || data.isLiked is bool) &&
+             (!data.keys().contains('createdAt') || data.createdAt is string);
+    }
+
+    // 5. Comments schema validator
+    function isValidComment(data) {
+      return data.keys().hasAll(['id', 'username', 'text']) &&
+             data.keys().size() <= 7 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.username is string && data.username.size() <= 100 &&
+             data.text is string && data.text.size() <= 500 &&
+             (!data.keys().contains('time') || data.time is string) &&
+             (!data.keys().contains('createdAt') || data.createdAt is string);
+    }
+
+    // --- SECURE PATH MATCHERS ---
+
+    // 0. Test Connection diagnostic
+    match /test/{docId} {
+      allow get: if true;
+    }
+
+    // A. Users Collection
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && isValidUser(request.resource.data);
+      allow update: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && isValidUser(request.resource.data) &&
+                      request.resource.data.uid == resource.data.uid; // prevent modifying immutable UID
+      allow delete: if false; // Profiles are permanent
+    }
+
+    // B. Chats Collection
+    match /chats/{chatId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(chatId) && isValidChat(request.resource.data);
+      allow update: if isSignedIn() && isValidId(chatId) && isValidChat(request.resource.data);
+      allow delete: if isSignedIn() && isValidId(chatId);
+
+      // C. Sub-collection: Messages
+      match /messages/{messageId} {
+        allow get: if isSignedIn();
+        allow list: if isSignedIn();
+        allow create: if isSignedIn() && isValidId(messageId) && isValidMessage(request.resource.data);
+        allow update: if false; // Messages are immutable
+        allow delete: if isSignedIn() && resource.data.senderId == request.auth.uid;
+      }
+    }
+
+    // D. Reels Collection
+    match /reels/{reelId} {
+      allow get, list: if true; // Public feed
+      allow create: if isSignedIn() && isValidId(reelId) && isValidReel(request.resource.data);
+      allow update: if isSignedIn() && isValidId(reelId) && (
+        // Action 1: Like / Comment increments - allow key diffs of stats
+        request.resource.data.diff(resource.data).affectedKeys().hasAny(['likes', 'commentsCount']) ||
+        // Action 2: Creator updates details
+        (resource.data.username == ('@' + request.auth.token.name) || resource.data.username == '@my_profile')
+      );
+      allow delete: if isSignedIn() && isValidId(reelId) && (resource.data.username == '@my_profile');
+
+      // E. Sub-collection: Comments
+      match /comments/{commentId} {
+        allow get, list: if true;
+        allow create: if isSignedIn() && isValidId(commentId) && isValidComment(request.resource.data);
+        allow update: if false;
+        allow delete: if isSignedIn() && (resource.data.username == '@my_profile');
+      }
+    }
+
+  }
+}

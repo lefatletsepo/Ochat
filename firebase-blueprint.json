@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Represents a user profile in HiChat",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The unique Firebase Auth user ID"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Full name of the user"
+        },
+        "handle": {
+          "type": "string",
+          "pattern": "^@[a-zA-Z0-9_]{3,30}$",
+          "description": "Unique handle e.g. @jenny_w"
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "The current status bio"
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Avatar image URL"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "handle"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "A conversation thread between users",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "initials": {
+          "type": "string",
+          "maxLength": 4
+        },
+        "color": {
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "avatarUrl": {
+          "type": "string"
+        },
+        "isGroup": {
+          "type": "boolean"
+        },
+        "lastMessage": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "lastMessageTime": {
+          "type": "string"
+        },
+        "unreadCount": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A single text or audio message in a conversation",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "senderId": {
+          "type": "string"
+        },
+        "senderName": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string"
+        },
+        "isVoiceNote": {
+          "type": "boolean"
+        },
+        "duration": {
+          "type": "string"
+        },
+        "durationSeconds": {
+          "type": "integer"
+        },
+        "audioUrl": {
+          "type": "string"
+        },
+        "imageUrl": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "senderId"]
+    },
+    "Reel": {
+      "title": "Reel",
+      "description": "A short video post",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        },
+        "avatarUrl": {
+          "type": "string"
+        },
+        "videoUrl": {
+          "type": "string"
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "musicName": {
+          "type": "string"
+        },
+        "likes": {
+          "type": "integer"
+        },
+        "commentsCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "username", "videoUrl"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A comment on a Reel",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "time": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "username", "text"]
+    }
+  },
+  "firestore": {
+    "users": {
+      "schema": "User",
+      "description": "Registered HiChat profiles"
+    },
+    "chats": {
+      "schema": "Chat",
+      "description": "HiChat conversation metadata threads"
+    },
+    "chats/{chatId}/messages": {
+      "schema": "Message",
+      "description": "Messages inside a specific conversation"
+    },
+    "reels": {
+      "schema": "Reel",
+      "description": "Reels video feed"
+    },
+    "reels/{reelId}/comments": {
+      "schema": "Comment",
+      "description": "Comments on a particular Reel"
+    }
+  }
+}

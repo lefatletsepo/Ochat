@@ -27,7 +27,9 @@ const profileAvatar = "/src/assets/images/profile_avatar_1783800497504.jpg";
 
 interface ProfileViewProps {
   isDarkMode: boolean;
+  setIsDarkMode: (val: boolean) => void;
   accentColor: string;
+  setAccentColor: (val: string) => void;
   profileName: string;
   setProfileName: (val: string) => void;
   profileHandle: string;
@@ -42,7 +44,9 @@ interface ProfileViewProps {
 
 export default function ProfileView({
   isDarkMode,
+  setIsDarkMode,
   accentColor,
+  setAccentColor,
   profileName,
   setProfileName,
   profileHandle,
@@ -56,6 +60,7 @@ export default function ProfileView({
 }: ProfileViewProps) {
   const [scrollY, setScrollY] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
+  const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
   
   // Local edit inputs
   const [tempName, setTempName] = useState(profileName);
@@ -120,7 +125,8 @@ export default function ProfileView({
       title: "Chats",
       description: "Theme, wallpapers, chat history",
       icon: MessageSquare,
-      color: "text-teal-500"
+      color: "text-teal-500",
+      action: () => setIsThemeModalOpen(true)
     },
     {
       id: "broadcasts",
@@ -500,6 +506,115 @@ export default function ProfileView({
                 style={{ backgroundColor: accentColor }}
               >
                 Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Theme Customizer Modal Dialog Overlay */}
+      {isThemeModalOpen && (
+        <div className="absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <div 
+            className={`w-full max-w-sm rounded-[24px] border p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200 ${
+              isDarkMode 
+                ? "bg-[#141417] border-white/10 text-white" 
+                : "bg-white border-gray-200 text-gray-900"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-extrabold flex items-center gap-1.5">
+                <Palette className="h-4.5 w-4.5 text-blue-500" />
+                <span>Theme & Colors</span>
+              </h3>
+              <button 
+                onClick={() => setIsThemeModalOpen(false)}
+                className={`p-1.5 rounded-full transition-colors ${isDarkMode ? "hover:bg-white/5" : "hover:bg-gray-100"}`}
+              >
+                <X className="h-4.5 w-4.5" />
+              </button>
+            </div>
+
+            <div className="space-y-5">
+              {/* Dark Mode toggle bar */}
+              <div className={`border rounded-xl p-3 flex items-center justify-between transition-colors ${
+                isDarkMode ? "bg-[#1E1E22] border-white/5" : "bg-gray-50 border-gray-200"
+              }`}>
+                <span className="text-xs font-bold">App Theme:</span>
+                <div className="flex bg-black/10 p-0.5 rounded-lg border border-white/5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsDarkMode(true);
+                      triggerToast("Dark mode enabled");
+                    }}
+                    className={`flex items-center gap-1 px-3 py-1 text-[10px] font-bold rounded-md transition-all ${
+                      isDarkMode ? "bg-blue-500 text-white shadow" : "text-gray-400 hover:text-gray-300"
+                    }`}
+                  >
+                    <span>Dark</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsDarkMode(false);
+                      triggerToast("Light mode enabled");
+                    }}
+                    className={`flex items-center gap-1 px-3 py-1 text-[10px] font-bold rounded-md transition-all ${
+                      !isDarkMode ? "bg-blue-500 text-white shadow" : "text-gray-400 hover:text-gray-500"
+                    }`}
+                  >
+                    <span>Light</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Accent Color Presets */}
+              <div className="space-y-2.5">
+                <label className={`block text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? "text-white/40" : "text-gray-500"}`}>
+                  Accent Color
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { name: "Clean Indigo", hex: "#4F46E5" },
+                    { name: "Apple Blue", hex: "#007AFF" },
+                    { name: "Emerald Green", hex: "#10B981" },
+                    { name: "Coral Sunset", hex: "#FF7F50" },
+                    { name: "Cyberpunk Pink", hex: "#EC4899" },
+                    { name: "Amber Gold", hex: "#F59E0B" }
+                  ].map((p) => {
+                    const active = accentColor === p.hex;
+                    return (
+                      <button
+                        key={p.name}
+                        type="button"
+                        onClick={() => {
+                          setAccentColor(p.hex);
+                          triggerToast(`Accent configured: ${p.name}`);
+                        }}
+                        className={`p-2 rounded-xl border flex items-center gap-2 transition-all text-left cursor-pointer ${
+                          active
+                            ? (isDarkMode ? "border-white bg-white/5 font-bold" : "border-gray-900 bg-gray-100 font-bold")
+                            : (isDarkMode ? "border-white/5 bg-[#1E1E22] hover:bg-white/5" : "border-gray-200 bg-gray-50 hover:bg-gray-100")
+                        }`}
+                      >
+                        <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: p.hex }} />
+                        <span className="text-[10px] truncate">{p.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex mt-6">
+              <button 
+                onClick={() => setIsThemeModalOpen(false)}
+                type="button"
+                className="w-full py-2.5 bg-blue-500 hover:opacity-90 text-white rounded-xl text-xs font-bold transition-all shadow-md"
+                style={{ backgroundColor: accentColor }}
+              >
+                Done
               </button>
             </div>
           </div>
